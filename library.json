@@ -1,5 +1,5 @@
 {
-  "name": "meshcore",
+  "name": "meshsensor",
   "version": "0.1.0",
   "description": "Minimal MeshCore-compatible protocol stack for LoRa sensor nodes",
   "keywords": "meshcore,lora,rfm95,protocol",
@@ -14,5 +14,13 @@
       "name": "Crypto",
       "owner": "rweather"
     }
-  ]
+  ],
+  "authors": [
+    {
+      "name": "Jared Dunbar",
+      "email": "platformio@ja4.org",
+      "maintainer": true
+    }
+  ],
+  "license": "MIT"
 }
