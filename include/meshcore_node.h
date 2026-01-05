@@ -14,6 +14,9 @@ class Node {
   bool begin(const Config& config, const Hooks& hooks);
   bool setup_rp2040_unique_id();
   void set_unique_id(const uint8_t* unique_id, size_t unique_id_len);
+#ifdef MESHCORE_TEST
+  LoraRadio& test_radio();
+#endif
 
   void handle_packet(const uint8_t* data, size_t len, int rssi, float snr);
   void loop(uint32_t now_ms);

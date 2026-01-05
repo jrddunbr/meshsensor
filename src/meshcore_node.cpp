@@ -70,6 +70,12 @@ bool Node::begin(const Config& config, const Hooks& hooks) {
   return radio_ready_;
 }
 
+#ifdef MESHCORE_TEST
+LoraRadio& Node::test_radio() {
+  return lora_radio_;
+}
+#endif
+
 bool Node::setup_rp2040_unique_id() {
 #if defined(ARDUINO_ARCH_RP2040)
   pico_unique_board_id_t id;

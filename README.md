@@ -8,19 +8,19 @@ requests over LoRa using an SHT4x sensor.
 - Adafruit Feather RP2040 RFM95
 - SHT4x sensor on I2C
 
-Default pins are defined in `src/config.h`. Adjust if your wiring differs.
+Default pins are defined in
+`examples/feather_rp2040_rfm/src/config.h`. Adjust if your wiring differs.
 
 ## Library Layout
 
-- `lib/meshcore` MeshCore protocol stack (adverts, discovery, crypto, telemetry)
-- `lib/ed25519` Ed25519 implementation (checked in)
-- `src/main.cpp` board bring-up, sensor sampling, MeshCore hooks
-- `src/config.h` local configuration values
+- `include` public MeshCore headers
+- `src` MeshCore implementation + Ed25519 sources
+- `examples/feather_rp2040_rfm` example project for Feather RP2040 RFM95
 
 ## MeshCore Behavior
 
 - Uses the MeshCore sync word (`0x12`) and the US LoRa defaults set in
-  `src/config.h`.
+  `examples/feather_rp2040_rfm/src/config.h`.
 - Responds to `DISCOVER_REQ` control packets with `DISCOVER_RESP` (sensor type).
 - Learns peers from adverts, derives a shared secret, and decrypts REQ/RESP/TXT.
 - Telemetry requests (`REQ` type `0x03`) return Cayenne LPP temp/humidity.
@@ -37,10 +37,11 @@ available; on other boards you can call `set_unique_id()` to keep keys stable.
 Telemetry payloads are built via `meshcore::TelemetryBuilder`, so your callback
 can call helpers like `addTemperatureC()` and `addHumidity()` instead of manually
 packing bytes.
+For packet details, see `packets.md`.
 
 ## Configuration
 
-Edit `src/config.h` to change:
+Edit `examples/feather_rp2040_rfm/src/config.h` to change:
 
 - MeshCore identity (`MC_NODE_ID`, `MC_NODE_NAME`)
 - Adverts (`MC_ENABLE_ADVERTS`, `MC_ADVERT_INTERVAL_MS`)
@@ -49,12 +50,20 @@ Edit `src/config.h` to change:
 
 ## Build
 
+From the example directory:
+
 ```
-pio run -t upload
+pio run -t upload -d examples/feather_rp2040_rfm
 ```
 
 Use the serial monitor for logs:
 
 ```
-pio device monitor -b 115200
+pio device monitor -b 115200 -d examples/feather_rp2040_rfm
+```
+
+## Tests
+
+```
+pio test -e native
 ```

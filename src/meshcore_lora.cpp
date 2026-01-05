@@ -1,5 +1,72 @@
 #include "meshcore_lora.h"
 
+#ifdef MESHCORE_TEST
+
+#include <string.h>
+
+namespace meshcore {
+
+bool LoraRadio::begin(const Config::LoraConfig& config,
+                      Stream* log,
+                      bool debug) {
+  config_ = config;
+  log_ = log;
+  debug_ = debug;
+  return true;
+}
+
+void LoraRadio::send(const uint8_t* data, size_t len) {
+  const size_t copy_len = (len > sizeof(tx_buf_)) ? sizeof(tx_buf_) : len;
+  memcpy(tx_buf_, data, copy_len);
+  tx_len_ = copy_len;
+  tx_ready_ = true;
+}
+
+int LoraRadio::poll(uint8_t* buffer, size_t max_len, int* rssi, float* snr) {
+  if (!rx_ready_) {
+    return 0;
+  }
+  const size_t copy_len = (rx_len_ > max_len) ? max_len : rx_len_;
+  memcpy(buffer, rx_buf_, copy_len);
+  if (rssi != nullptr) {
+    *rssi = rx_rssi_;
+  }
+  if (snr != nullptr) {
+    *snr = rx_snr_;
+  }
+  rx_ready_ = false;
+  return static_cast<int>(copy_len);
+}
+
+void LoraRadio::inject_rx(const uint8_t* data,
+                          size_t len,
+                          int rssi,
+                          float snr) {
+  const size_t copy_len = (len > sizeof(rx_buf_)) ? sizeof(rx_buf_) : len;
+  memcpy(rx_buf_, data, copy_len);
+  rx_len_ = copy_len;
+  rx_rssi_ = rssi;
+  rx_snr_ = snr;
+  rx_ready_ = true;
+}
+
+bool LoraRadio::take_tx(uint8_t* out, size_t max_len, size_t* out_len) {
+  if (!tx_ready_) {
+    return false;
+  }
+  const size_t copy_len = (tx_len_ > max_len) ? max_len : tx_len_;
+  memcpy(out, tx_buf_, copy_len);
+  if (out_len != nullptr) {
+    *out_len = copy_len;
+  }
+  tx_ready_ = false;
+  return true;
+}
+
+}  // namespace meshcore
+
+#else
+
 #include <SPI.h>
 #include <LoRa.h>
 
@@ -136,3 +203,5 @@ int LoraRadio::poll(uint8_t* buffer, size_t max_len, int* rssi, float* snr) {
 }
 
 }  // namespace meshcore
+
+#endif

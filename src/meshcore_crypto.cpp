@@ -1,10 +1,13 @@
 #include "meshcore_crypto.h"
 
+#ifndef MESHCORE_TEST
 #include <AES.h>
 #include <SHA256.h>
+#endif
 
 namespace meshcore_crypto {
 
+#ifndef MESHCORE_TEST
 int decrypt(const uint8_t* shared_secret, uint8_t* dest, const uint8_t* src,
             int src_len) {
   AES128 aes;
@@ -76,6 +79,43 @@ int mac_then_decrypt(const uint8_t* shared_secret, uint8_t* dest,
   return decrypt(shared_secret, dest, src + kCipherMacSize,
                  src_len - kCipherMacSize);
 }
+#else
+int decrypt(const uint8_t* shared_secret, uint8_t* dest, const uint8_t* src,
+            int src_len) {
+  (void)shared_secret;
+  (void)dest;
+  (void)src;
+  (void)src_len;
+  return 0;
+}
+
+int encrypt(const uint8_t* shared_secret, uint8_t* dest, const uint8_t* src,
+            int src_len) {
+  (void)shared_secret;
+  (void)dest;
+  (void)src;
+  (void)src_len;
+  return 0;
+}
+
+int encrypt_then_mac(const uint8_t* shared_secret, uint8_t* dest,
+                     const uint8_t* src, int src_len) {
+  (void)shared_secret;
+  (void)dest;
+  (void)src;
+  (void)src_len;
+  return 0;
+}
+
+int mac_then_decrypt(const uint8_t* shared_secret, uint8_t* dest,
+                     const uint8_t* src, int src_len) {
+  (void)shared_secret;
+  (void)dest;
+  (void)src;
+  (void)src_len;
+  return 0;
+}
+#endif
 
 size_t base64_encode(const uint8_t* data, size_t len, char* out,
                      size_t out_max) {
