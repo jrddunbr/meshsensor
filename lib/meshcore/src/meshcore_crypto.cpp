@@ -44,7 +44,8 @@ int encrypt(const uint8_t* shared_secret, uint8_t* dest, const uint8_t* src,
 
 int encrypt_then_mac(const uint8_t* shared_secret, uint8_t* dest,
                      const uint8_t* src, int src_len) {
-  const int enc_len = encrypt(shared_secret, dest + kCipherMacSize, src, src_len);
+  const int enc_len =
+      encrypt(shared_secret, dest + kCipherMacSize, src, src_len);
 
   SHA256 sha;
   sha.resetHMAC(shared_secret, kPubKeySize);

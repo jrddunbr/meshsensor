@@ -1,72 +1,51 @@
 # MeshCore Sensor Node (RP2040 + RFM95)
 
-Minimal Meshcore-style protocol stack that answers sensor data requests over LoRa.
+Minimal MeshCore-compatible sensor node that answers discovery and telemetry
+requests over LoRa using an SHT4x sensor.
 
 ## Hardware
 
-- Adafruit Feather RP2040 LoRa (RFM95)
+- Adafruit Feather RP2040 RFM95
 - SHT4x sensor on I2C
 
 Default pins are defined in `src/config.h`. Adjust if your wiring differs.
 
-## Protocol
+## Library Layout
 
-Frame layout:
+- `lib/meshcore` MeshCore protocol stack (adverts, discovery, crypto, telemetry)
+- `lib/ed25519` Ed25519 implementation (checked in)
+- `src/main.cpp` board bring-up, sensor sampling, MeshCore hooks
+- `src/config.h` local configuration values
 
-```
-[0x4D 0x43][ver][flags][src L][src H][dst L][dst H][type][seq][len][payload...][crc L][crc H]
-```
+## MeshCore Behavior
 
-- CRC16-CCITT (poly 0x1021, init 0xFFFF)
-- `dst` can be `0xFFFF` for broadcast
+- Uses the MeshCore sync word (`0x12`) and the US LoRa defaults set in
+  `src/config.h`.
+- Responds to `DISCOVER_REQ` control packets with `DISCOVER_RESP` (sensor type).
+- Learns peers from adverts, derives a shared secret, and decrypts REQ/RESP/TXT.
+- Telemetry requests (`REQ` type `0x03`) return Cayenne LPP temp/humidity.
+- Adverts are disabled by default; enable with `MC_ENABLE_ADVERTS`.
+- This node does not send discovery requests (it is a responder/advertiser).
 
-Message types:
+On boot, the node can print its MeshCore public/private keys in base64 if
+`MC_DEBUG` and `MC_PRINT_KEYS` are enabled.
+Keys are derived deterministically from the RP2040 unique ID plus `MC_NODE_ID`,
+so reflashing does not change them unless the node ID or board changes.
+`meshcore_node.begin()` will automatically load the RP2040 unique ID when
+available; on other boards you can call `set_unique_id()` to keep keys stable.
 
-- `0x01` Sensor request
-- `0x02` Sensor response
-- `0x03` Ping
-- `0x04` Pong
+Telemetry payloads are built via `meshcore::TelemetryBuilder`, so your callback
+can call helpers like `addTemperatureC()` and `addHumidity()` instead of manually
+packing bytes.
 
-Sensor request payload:
+## Configuration
 
-```
-[sensor_id][request_id]
-```
+Edit `src/config.h` to change:
 
-Sensor response payload:
-
-```
-[sensor_id][request_id][status][tempC_x100 L][tempC_x100 H][rh_x100 L][rh_x100 H]
-```
-
-- `sensor_id` = `0x01` for SHT4x
-- `status` = `0x00` success, `0x01` error
-- temperature and humidity are scaled by 100
-
-## MeshCore Discover Nodes
-
-This node also replies to MeshCore `DISCOVER_REQ` control packets with a `DISCOVER_RESP`
-so it shows up in "Discover Nodes" lists as a sensor. The response uses a stable
-RP2040 unique ID as a pseudo pubkey prefix and expands it to 32 bytes for compatibility.
-It is not a full MeshCore identity or encrypted session implementation.
-
-MeshCore uses the private LoRa sync word (`0x12`), so this project sets `LORA_SYNC_WORD`
-accordingly.
-
-The firmware can send a zero-hop MeshCore advert with a deterministic Ed25519 key
-derived from the RP2040 unique ID (not meant for security, only for interoperability).
-Adverts are disabled by default; see `MC_ENABLE_ADVERTS` in `src/config.h`.
-
-On boot the node prints its MeshCore public/private keys in base64, and it can
-decode MeshCore encrypted request/response packets after learning peer keys from
-their adverts.
-
-If no peer advert has been heard yet, the node periodically sends a MeshCore
-`DISCOVER_REQ` to solicit full public keys for decryption. The interval is controlled
-by `MC_DISCOVER_INTERVAL_MS` in `src/config.h`.
-
-When a telemetry request (`REQ` type `0x03`) is received and decrypted, the node
-responds with a MeshCore `RESPONSE` containing Cayenne LPP temperature/humidity.
+- MeshCore identity (`MC_NODE_ID`, `MC_NODE_NAME`)
+- Adverts (`MC_ENABLE_ADVERTS`, `MC_ADVERT_INTERVAL_MS`)
+- Logging (`MC_DEBUG`, `MC_PRINT_KEYS`)
+- LoRa parameters and pin mappings
 
 ## Build
 
@@ -74,7 +53,7 @@ responds with a MeshCore `RESPONSE` containing Cayenne LPP temperature/humidity.
 pio run -t upload
 ```
 
-Use the serial monitor for basic logs:
+Use the serial monitor for logs:
 
 ```
 pio device monitor -b 115200
